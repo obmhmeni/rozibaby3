@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>तुम्हारे नाम एक ख़त</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Yatra+One&family=Kalam:wght@400;700&family=Mukta:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FBF1E4;
+    --paper-dark:#F3E4CE;
+    --ink:#5B1A26;
+    --ink-soft:#7A2C3A;
+    --rose:#C4536A;
+    --gold:#B8863B;
+    --text:#3A2020;
+    --shadow: rgba(91,26,38,0.18);
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+
+  html{scroll-behavior:smooth;}
+
+  body{
+    background:var(--paper);
+    background-image:
+      radial-gradient(circle at 20% 20%, rgba(196,83,106,0.05) 0, transparent 40%),
+      radial-gradient(circle at 80% 60%, rgba(184,134,59,0.06) 0, transparent 45%);
+    font-family:'Mukta', sans-serif;
+    color:var(--text);
+    overflow-x:hidden;
+    min-height:100vh;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; scroll-behavior:auto !important;}
+  }
+
+  /* ---------- Falling petals ---------- */
+  #petal-canvas{
+    position:fixed; inset:0; pointer-events:none; z-index:2; width:100%; height:100%;
+  }
+
+  /* ---------- Cover / Seal screen ---------- */
+  #cover{
+    position:fixed; inset:0; z-index:50;
+    background:linear-gradient(160deg, #4E1420 0%, #6E1F2B 55%, #4E1420 100%);
+    display:flex; align-items:center; justify-content:center; flex-direction:column;
+    transition: transform 1s cubic-bezier(.77,0,.18,1), opacity 0.9s ease;
+  }
+  #cover.opened{
+    transform: translateY(-100%);
+    opacity:0.3;
+    pointer-events:none;
+  }
+  #cover h1{
+    font-family:'Yatra One', cursive;
+    color:var(--paper);
+    font-size:clamp(1.4rem, 4.4vw, 2.2rem);
+    text-align:center;
+    margin-bottom:0.6rem;
+    letter-spacing:0.5px;
+    padding:0 1.5rem;
+  }
+  #cover p.pre{
+    font-family:'Kalam', cursive;
+    color:rgba(251,241,228,0.75);
+    font-size:clamp(0.95rem, 2.6vw, 1.1rem);
+    text-align:center;
+    max-width:26rem;
+    margin-bottom:2.6rem;
+    padding:0 1.5rem;
+    line-height:1.7;
+  }
+  .heart-btn{
+    position:relative;
+    width:88px; height:80px;
+    border:none; background:transparent; cursor:pointer;
+    transition: transform 0.35s ease;
+  }
+  .heart-btn:hover{ transform:scale(1.1); }
+  .heart-btn svg{ width:100%; height:100%; filter:drop-shadow(0 6px 18px rgba(0,0,0,0.4)); }
+  .heart-btn .beat{ animation: beat 1.6s ease-in-out infinite; transform-origin:center; }
+  @keyframes beat{
+    0%,100%{ transform:scale(1); }
+    15%{ transform:scale(1.12); }
+    30%{ transform:scale(0.98); }
+    45%{ transform:scale(1.08); }
+  }
+  #cover .tap-label{
+    font-family:'Kalam', cursive;
+    color:var(--paper);
+    font-size:0.9rem;
+    margin-top:0.9rem;
+    opacity:0.85;
+  }
+  #cover p.hint{
+    color:rgba(251,241,228,0.55);
+    margin-top:1.6rem;
+    font-size:0.8rem;
+    letter-spacing:0.3px;
+    font-style:italic;
+  }
+
+  /* ---------- Nav dots ---------- */
+  #dots{
+    position:fixed; right:1.4rem; top:50%; transform:translateY(-50%);
+    z-index:30; display:flex; flex-direction:column; gap:12px;
+  }
+  #dots button{
+    width:9px; height:9px; border-radius:50%; border:1.5px solid var(--ink-soft);
+    background:transparent; cursor:pointer; padding:0; transition:all .3s ease;
+  }
+  #dots button.active{ background:var(--rose); border-color:var(--rose); transform:scale(1.3); }
+  @media (max-width:700px){ #dots{ display:none; } }
+
+  /* ---------- Music toggle ---------- */
+  #music-toggle{
+    position:fixed; left:1.2rem; bottom:1.2rem; z-index:30;
+    width:48px; height:48px; border-radius:50%;
+    background:var(--paper); border:1.5px solid var(--ink-soft);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; box-shadow:0 4px 14px var(--shadow);
+    font-size:1.2rem;
+  }
+  #music-toggle svg{ width:20px; height:20px; fill:var(--ink); }
+
+  /* ---------- Sections general ---------- */
+  section{
+    position:relative; z-index:5;
+    min-height:100vh;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:6rem 1.5rem;
+    text-align:center;
+  }
+
+  .eyebrow{
+    font-family:'Kalam', cursive;
+    color:var(--rose);
+    font-size:0.95rem;
+    letter-spacing:2px;
+    margin-bottom:0.8rem;
+    opacity:0.85;
+  }
+
+  .reveal{
+    opacity:0; transform:translateY(28px);
+    transition:opacity 0.9s ease, transform 0.9s ease;
+  }
+  .reveal.show{ opacity:1; transform:translateY(0); }
+
+  /* ---------- Hero ---------- */
+  #hero .title-name{
+    font-family:'Yatra One', cursive;
+    font-size:clamp(2.4rem, 8vw, 5rem);
+    color:var(--ink);
+    line-height:1.15;
+    position:relative;
+  }
+  #hero .title-name .stroke{
+    display:block; width:0; height:3px; margin:0.6rem auto 0;
+    background:linear-gradient(90deg, transparent, var(--gold), transparent);
+    animation: draw 1.8s 0.6s ease forwards;
+  }
+  @keyframes draw{ to{ width:220px; } }
+  #hero p.sub{
+    font-family:'Kalam', cursive;
+    font-size:clamp(1rem,2.4vw,1.3rem);
+    color:var(--ink-soft);
+    margin-top:1.6rem;
+    max-width:32rem;
+  }
+  #hero .down-cue{
+    margin-top:3.5rem; font-size:1.6rem; color:var(--rose);
+    animation: bob 1.8s ease-in-out infinite;
+  }
+  @keyframes bob{ 0%,100%{transform:translateY(0);} 50%{transform:translateY(10px);} }
+
+  /* ---------- Shayari card (diary page) ---------- */
+  .page{
+    position:relative;
+    max-width:640px;
+    width:100%;
+    background: var(--paper-dark);
+    border-radius:6px 18px 6px 18px;
+    padding:3rem 2.4rem;
+    box-shadow:
+      0 20px 45px var(--shadow),
+      inset 0 0 0 1px rgba(91,26,38,0.06);
+  }
+  .page::before{
+    content:'';
+    position:absolute; inset:10px;
+    border:1px dashed rgba(184,134,59,0.35);
+    border-radius:4px 14px 4px 14px;
+    pointer-events:none;
+  }
+  .page .num{
+    font-family:'Kalam', cursive;
+    font-size:0.8rem;
+    color:var(--gold);
+    letter-spacing:2px;
+    margin-bottom:1.1rem;
+  }
+  .shayari{
+    font-family:'Kalam', cursive;
+    font-size:clamp(1.25rem, 3.4vw, 1.65rem);
+    line-height:2.15;
+    color:var(--ink);
+    white-space:pre-line;
+  }
+  .page .tag{
+    margin-top:1.6rem;
+    font-size:0.85rem;
+    color:var(--ink-soft);
+    opacity:0.7;
+    font-style:italic;
+  }
+
+  /* ---------- Gallery ---------- */
+  #gallery h2, section h2{
+    font-family:'Yatra One', cursive;
+    font-size:clamp(1.8rem,5vw,2.6rem);
+    color:var(--ink);
+    margin-bottom:2.4rem;
+  }
+  .polaroids{
+    display:flex; flex-wrap:wrap; gap:1.8rem; justify-content:center; max-width:900px;
+  }
+  .polaroid{
+    background:#fff;
+    padding:0.9rem 0.9rem 2.2rem;
+    box-shadow:0 12px 28px var(--shadow);
+    width:180px;
+    transition:transform .4s ease;
+    font-family:'Kalam', cursive;
+    color:var(--ink-soft);
+  }
+  .polaroid:nth-child(odd){ transform:rotate(-4deg); }
+  .polaroid:nth-child(even){ transform:rotate(3deg); }
+  .polaroid:hover{ transform:scale(1.06) rotate(0deg); }
+  .polaroid .frame{
+    width:100%; aspect-ratio:1/1;
+    background:linear-gradient(135deg, #f3d9df, #e7c3cd 60%, #eecf9f);
+    display:flex; align-items:center; justify-content:center;
+    font-size:2.4rem;
+  }
+  .polaroid .cap{ margin-top:0.7rem; font-size:0.9rem; text-align:center; }
+
+  /* ---------- Confession ---------- */
+  #confession{
+    background:linear-gradient(180deg, transparent, rgba(196,83,106,0.06));
+  }
+  #confession .letter{
+    max-width:620px;
+    text-align:left;
+    font-family:'Kalam', cursive;
+    font-size:clamp(1.1rem,2.6vw,1.35rem);
+    line-height:2.1;
+    color:var(--ink);
+    border-left:3px solid var(--gold);
+    padding-left:1.6rem;
+  }
+  #confession .signoff{
+    margin-top:2.2rem;
+    font-family:'Yatra One', cursive;
+    font-size:1.4rem;
+    color:var(--rose);
+    text-align:right;
+  }
+  #confession .cursor{
+    display:inline-block; width:2px; background:var(--ink);
+    animation: blink 0.9s step-end infinite;
+    margin-left:2px;
+  }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  footer{
+    text-align:center; padding:2.5rem 1rem 3.5rem;
+    font-size:0.8rem; color:var(--ink-soft); opacity:0.6;
+    font-family:'Kalam', cursive;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="petal-canvas"></canvas>
+
+<!-- COVER -->
+<div id="cover">
+  <h1>कुछ कहना है तुमसे...</h1>
+  <p class="pre">छोटी-छोटी बातें हैं, कोई बड़ा किस्सा नहीं,<br>बस ज़रा दिल से लिखी हैं।</p>
+  <button class="heart-btn" id="openSeal" aria-label="पढ़ना शुरू करो">
+    <svg viewBox="0 0 100 90" class="beat">
+      <path d="M50 82 C20 60 4 42 4 24 C4 8 16 0 30 0 C40 0 47 6 50 14 C53 6 60 0 70 0 C84 0 96 8 96 24 C96 42 80 60 50 82 Z" fill="#C4536A"/>
+    </svg>
+  </button>
+  <p class="tap-label">छूकर देखो</p>
+  <p class="hint">आराम से पढ़ना, जल्दी नहीं है</p>
+</div>
+
+<!-- NAV DOTS -->
+<div id="dots">
+  <button data-target="hero" class="active"></button>
+  <button data-target="p1"></button>
+  <button data-target="p2"></button>
+  <button data-target="p3"></button>
+  <button data-target="p4"></button>
+  <button data-target="gallery"></button>
+  <button data-target="confession"></button>
+</div>
+
+<!-- MUSIC TOGGLE (add your own mp3 at ./song.mp3 to enable) -->
+<div id="music-toggle" title="गाना चलाओ / रोको">
+  <svg id="musicIcon" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3" stroke="currentColor" stroke-width="1.5" fill="none"></circle><circle cx="18" cy="16" r="3" stroke="currentColor" stroke-width="1.5" fill="none"></circle></svg>
+</div>
+<audio id="bgAudio" loop src="song.mp3"></audio>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="eyebrow reveal show">— एक ख़त, बिना डाक टिकट के —</div>
+  <h1 class="title-name">तुम्हारे नाम</h1>
+  <div class="stroke"></div>
+  <p class="sub reveal show">कुछ बातें कहनी थीं, पर हिम्मत नहीं हुई कभी...<br>तो सोचा, इस बार शब्दों से कह दूँ।</p>
+  <div class="down-cue">↓</div>
+</section>
+
+<!-- PAGE 1 -->
+<section id="p1">
+  <div class="page reveal">
+    <div class="num">पन्ना — १</div>
+    <div class="shayari">तेरी मुस्कान में वो बात है,
+जो हर उदास शाम को सुबह कर दे,
+बस एक बार हँस दे तू सामने,
+मेरी हर उलझन को आसान कर दे।</div>
+    <div class="tag">— तेरी हँसी के नाम</div>
+  </div>
+</section>
+
+<!-- PAGE 2 -->
+<section id="p2">
+  <div class="page reveal">
+    <div class="num">पन्ना — २</div>
+    <div class="shayari">आँखों में तेरी कुछ ऐसा सुकून है,
+जैसे बरसों बाद मिली हो कोई पहचान,
+मैं देखता रहूँ बस यूँही ठहरकर,
+वक़्त भी रुक जाए, ये है मेरी उड़ान।</div>
+    <div class="tag">— तेरी आँखों के नाम</div>
+  </div>
+</section>
+
+<!-- PAGE 3 -->
+<section id="p3">
+  <div class="page reveal">
+    <div class="num">पन्ना — ३</div>
+    <div class="shayari">तू जैसी है, बस वैसी ही अच्छी है,
+न कोई दिखावा, न कोई झूठी शान,
+तेरा सीधा-सादा दिल जो है,
+उसी में बसती है मेरी पहचान।</div>
+    <div class="tag">— तेरे स्वभाव के नाम</div>
+  </div>
+</section>
+
+<!-- PAGE 4 -->
+<section id="p4">
+  <div class="page reveal">
+    <div class="num">पन्ना — ४</div>
+    <div class="shayari">तेरी छोटी-छोटी बातें भी,
+मुझे लगती हैं कोई कहानी,
+घंटों बात करूँ फिर भी लगे कम,
+ऐसी है तेरी बातों की रवानी।</div>
+    <div class="tag">— तेरी बातों के नाम</div>
+  </div>
+</section>
+
+<!-- GALLERY -->
+<section id="gallery">
+  <div class="eyebrow reveal">— कुछ ख़ास पल —</div>
+  <h2 class="reveal">जो यादों में बस गए</h2>
+  <div class="polaroids reveal">
+    <div class="polaroid"><div class="frame">🌸</div><div class="cap">वो पहली मुलाक़ात</div></div>
+    <div class="polaroid"><div class="frame">☕</div><div class="cap">वो लंबी बातें</div></div>
+    <div class="polaroid"><div class="frame">🌙</div><div class="cap">वो रात की कॉल</div></div>
+    <div class="polaroid"><div class="frame">📖</div><div class="cap">आने वाली कहानी</div></div>
+  </div>
+
+</section>
+
+<!-- CONFESSION -->
+<section id="confession">
+  <div class="eyebrow reveal">— आख़िरी पन्ना —</div>
+  <div class="letter reveal">
+    <p id="typedText"></p>
+  </div>
+  <div class="signoff reveal">तुम्हारा ही, <br>बस तुम्हारा।</div>
+</section>
+
+<footer>बनाया गया थोड़े से डर, ढेर सारी हिम्मत और पूरे दिल से 🤍</footer>
+
+<script>
+// ---------- Cover open ----------
+const cover = document.getElementById('cover');
+document.getElementById('openSeal').addEventListener('click', () => {
+  cover.classList.add('opened');
+  document.body.style.overflow = 'auto';
+});
+
+// ---------- Scroll reveal ----------
+const revealEls = document.querySelectorAll('.reveal');
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('show'); });
+}, { threshold: 0.2 });
+revealEls.forEach(el => io.observe(el));
+
+// ---------- Nav dots ----------
+const dots = document.querySelectorAll('#dots button');
+const sectionIds = ['hero','p1','p2','p3','p4','gallery','confession'];
+dots.forEach(dot => {
+  dot.addEventListener('click', () => {
+    document.getElementById(dot.dataset.target).scrollIntoView({behavior:'smooth'});
+  });
+});
+const secObserver = new IntersectionObserver((entries)=>{
+  entries.forEach(entry=>{
+    if(entry.isIntersecting){
+      dots.forEach(d=>d.classList.toggle('active', d.dataset.target===entry.target.id));
+    }
+  });
+}, { threshold:0.5 });
+sectionIds.forEach(id=>{
+  const el = document.getElementById(id);
+  if(el) secObserver.observe(el);
+});
+
+// ---------- Music toggle ----------
+const audio = document.getElementById('bgAudio');
+const musicBtn = document.getElementById('music-toggle');
+let playing = false;
+musicBtn.addEventListener('click', () => {
+  if(!playing){ audio.play().catch(()=>{}); playing = true; musicBtn.style.opacity = 1; }
+  else { audio.pause(); playing = false; }
+  musicBtn.style.background = playing ? '#C4536A' : 'var(--paper)';
+});
+
+// ---------- Typewriter confession ----------
+const confessionLines = "बहुत सोचा कि क्या लिखूँ, कैसे लिखूँ,\nपर सीधी सी बात है —\nतुमसे बात करके दिन अच्छा लगता है,\nतुम्हारी हँसी की वजह बनना अच्छा लगता है,\nऔर शायद... तुम्हारे साथ आगे भी यही अच्छा लगेगा।\nबस इतना ही कहना था, आराम से पढ़ लेना 🤍";
+const typedEl = document.getElementById('typedText');
+let typed = false;
+const typeObserver = new IntersectionObserver((entries)=>{
+  entries.forEach(entry=>{
+    if(entry.isIntersecting && !typed){
+      typed = true;
+      let i = 0;
+      const cursor = '<span class="cursor">&nbsp;</span>';
+      function type(){
+        if(i <= confessionLines.length){
+          typedEl.innerHTML = confessionLines.slice(0,i).replace(/\n/g,'<br>') + cursor;
+          i++;
+          setTimeout(type, 28);
+        } else {
+          typedEl.innerHTML = confessionLines.replace(/\n/g,'<br>');
+        }
+      }
+      type();
+    }
+  });
+}, {threshold:0.4});
+typeObserver.observe(document.getElementById('confession'));
+
+// ---------- Falling petals ----------
+const canvas = document.getElementById('petal-canvas');
+const ctx = canvas.getContext('2d');
+function resize(){ canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+resize();
+window.addEventListener('resize', resize);
+
+const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let petals = [];
+const petalCount = prefersReduced ? 0 : 22;
+for(let i=0;i<petalCount;i++){
+  petals.push({
+    x: Math.random()*window.innerWidth,
+    y: Math.random()*window.innerHeight,
+    size: 6 + Math.random()*8,
+    speedY: 0.4 + Math.random()*0.8,
+    speedX: Math.sin(i) * 0.4,
+    rotation: Math.random()*360,
+    rotSpeed: (Math.random()-0.5)*1.2,
+    opacity: 0.35 + Math.random()*0.4
+  });
+}
+function drawPetal(p){
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(p.rotation * Math.PI/180);
+  ctx.globalAlpha = p.opacity;
+  ctx.fillStyle = '#C4536A';
+  ctx.beginPath();
+  ctx.ellipse(0,0,p.size,p.size*0.6,0,0,Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+function animate(){
+  ctx.clearRect(0,0,canvas.width, canvas.height);
+  petals.forEach(p=>{
+    p.y += p.speedY;
+    p.x += p.speedX;
+    p.rotation += p.rotSpeed;
+    if(p.y > window.innerHeight + 20){ p.y = -20; p.x = Math.random()*window.innerWidth; }
+    drawPetal(p);
+  });
+  requestAnimationFrame(animate);
+}
+if(!prefersReduced) animate();
+</script>
+</body>
+</html>
